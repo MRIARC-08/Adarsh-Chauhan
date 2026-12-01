@@ -96,8 +96,8 @@ export function GlassmorphicBento() {
                 </div>
                 <p className="text-zinc-500 font-mono text-xs mb-4">{proj.period}</p>
                 <ul className="space-y-2 mb-4">
-                  {proj.bullets.slice(0, 3).map((b, j) => (
-                    <li key={j} className="text-zinc-400 text-sm line-clamp-2 leading-relaxed">• {b}</li>
+                  {proj.bullets.map((b, j) => (
+                    <li key={j} className="text-zinc-400 text-sm leading-relaxed">• {b}</li>
                   ))}
                 </ul>
               </div>
@@ -126,3 +126,4 @@ export function GlassmorphicBento() {
     </div>
   );
 }
+
