@@ -82,6 +82,7 @@ export default function WalkingCat() {
     let dockRect = null;
     let dockAt = 0;
     let emo = "neutral";
+    let lastStride = 0;
     let mouseSeen = false;
     const mouse = { x: -999, y: -999 };
     let raf = 0;
@@ -236,6 +237,14 @@ export default function WalkingCat() {
       S.move = ease(S.move, mode === "idle" ? 0 : 1, 6);
       S.run = ease(S.run, mode === "run" ? 1 : 0, 5);
       S.phase += dt * (1.9 + (3.8 - 1.9) * S.run);
+      // One paw print per stride, left and right in turn, for the side-space texture to pick up.
+      const stride = Math.floor(S.phase);
+      if (stride !== lastStride) {
+        lastStride = stride;
+        if (mode !== "idle" && S.move > 0.6) {
+          window.dispatchEvent(new CustomEvent("cat:step", { detail: { x: pos.x + (faceTarget > 0 ? 110 : LW - 110) * K, y: pos.y + 126 * K, dir: faceTarget, paw: stride & 1, fast: mode === "run" } }));
+        }
+      }
       const goal = EMOTIONS[emo] || {};
       for (const k of EMO_KEYS) S[k] = ease(S[k], goal[k] || 0, k === "shake" ? 20 : 9);
       if (S.jump > 0 || S.jv > 0) {
