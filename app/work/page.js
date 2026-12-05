@@ -1,37 +1,23 @@
-"use client";
+import { projects } from "../../lib/content";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { WorkGrid } from "../../components/work/WorkGrid";
 
-import { StellarTimeline } from "../../components/StellarTimeline";
-import { projects } from "../../lib/data";
-
-// Ensure projects have the correct watermarks from the previous iterations
-const projectWatermarks = {
-  "nerra": "STORY",
-  "tch-tools": "TOOLS",
-  "biscuit": "WHY",
-  "vidyasetu": "EDTECH",
-  "lakshya-ias": "CIVIL",
-  "where-is-my-bus": "TRANSIT",
-  "devlens": "LENS",
-  "league-of-legends": "GAME"
+export const metadata = {
+  title: "Work",
+  description: "Projects by Adarsh Chauhan: NERRA, tch-tools, Biscuit, VidyaSetu, Lakshya IAS and more.",
 };
 
-export default function Work() {
-  const enhancedProjects = projects.map(p => ({
-    ...p,
-    watermark: projectWatermarks[p.slug] || p.title.split(" ")[0]
-  }));
-
+export default function WorkPage() {
   return (
-    <main className="bg-black min-h-screen text-zinc-300 font-sans selection:bg-white selection:text-black relative">
-      <div className="pt-48 md:pt-32 text-center relative z-10 px-6 max-w-4xl mx-auto">
-        <h1 className="text-5xl md:text-7xl font-playfair italic text-white tracking-tighter mb-6">
-          The Archive
-        </h1>
-        <p className="text-zinc-500 font-mono text-sm uppercase tracking-widest max-w-xl mx-auto">
-          A chronological exhibition of open-source contributions, product architecture, and AI systems.
-        </p>
-      </div>
-      <StellarTimeline projects={enhancedProjects} />
-    </main>
+    <>
+      <PageHeader
+        label="Work"
+        lines={["Things I have", "built and shipped."]}
+        intro="Full-stack products, AI tools and open-source work. Open any project for how it is built."
+      />
+      <section className="mx-auto max-w-6xl px-6 pb-32">
+        <WorkGrid projects={projects} />
+      </section>
+    </>
   );
 }
