@@ -1,60 +1,65 @@
 @import "tailwindcss";
 
-:root {
-  --background: #000000; /* Pitch black */
-  --foreground: #ffffff;
+@theme inline {
+  --color-ink: #0c0d10;
+  --color-ink-2: #14161b;
+  --color-ink-3: #1c1f26;
+  --color-paper: #ece7df;
+  --color-muted: #9a978f;
+  --color-line: rgba(236, 231, 223, 0.14);
+  --color-sky: #7aa7ff;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument), Georgia, serif;
+}
+
+html {
+  background: var(--color-ink);
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  padding: 0;
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), 'Inter', Arial, Helvetica, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background-color: var(--foreground);
-  color: var(--background);
+  background: var(--color-sky);
+  color: var(--color-ink);
 }
 
+/* Slow drift for the pixel clouds. One long loop, no sudden moves. */
+@keyframes drift {
+  from { transform: translateX(-3%); }
+  to { transform: translateX(3%); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.7; }
+}
 @keyframes marquee {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.drift { animation: drift 38s ease-in-out infinite alternate; }
+.twinkle { animation: twinkle 5s ease-in-out infinite; }
+.marquee-track { animation: marquee 46s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drift, .twinkle, .marquee-track { animation: none; }
+  html { scroll-behavior: auto; }
 }
 
-.animate-marquee {
-  animation: marquee 30s linear infinite;
+/* Underline that draws in from the left on hover. */
+.link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  transition: background-size 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-/* Custom Scrollbar */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: #27272a var(--background); /* zinc-800 and black */
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-
-::-webkit-scrollbar-thumb {
-  background: #27272a; /* zinc-800 */
-  border-radius: 0px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46; /* zinc-700 */
-}
+.link-line:hover { background-size: 100% 1px; }
