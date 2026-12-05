@@ -1,46 +1,123 @@
-"use client";
+import { education, experience, resume } from "../../lib/content";
+import { site, socials } from "../../lib/site";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { Reveal } from "../../components/ui/motion";
 
-import Link from "next/link";
-import { TextReveal } from "../../components/TextReveal";
-import { Magnetic } from "../../components/Magnetic";
-import { GlassmorphicBento } from "../../components/resume/GlassmorphicBento";
+export const metadata = {
+  title: "Resume",
+  description: "Resume of Adarsh Chauhan: experience, projects, skills and education.",
+};
 
-export default function Resume() {
+function Block({ title, children }) {
   return (
-    <main className="bg-black min-h-screen text-zinc-300 font-sans selection:bg-white selection:text-black pt-48 md:pt-32 pb-32">
-      <div className="max-w-[1400px] mx-auto px-6 relative z-10">
-        
-        {/* Header Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 border-b border-white/20 pb-12 mb-16">
-          <div className="md:col-span-3">
-            <TextReveal text="Curriculum Vitae" className="text-6xl md:text-8xl font-playfair italic text-white tracking-tight leading-none mb-4" />
-            <p className="text-sm font-mono text-zinc-500 uppercase tracking-widest mt-8">Document Ref: AC-2026-ENG</p>
-          </div>
-          <div className="md:col-span-1 flex items-end justify-start md:justify-end">
-            <Magnetic>
-              <Link 
-                href="/docs/adarsh-chauhan-resume.pdf" 
-                target="_blank" 
-                download
-                className="group relative inline-flex items-center gap-3 px-8 py-4 bg-white text-black rounded-full font-mono text-sm uppercase tracking-widest hover:bg-zinc-200 transition-all duration-300 shadow-[0_0_30px_rgba(255,255,255,0.3)] hover:shadow-[0_0_50px_rgba(255,255,255,0.6)] hover:-translate-y-1"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-y-1 transition-transform duration-300">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                Download PDF
-              </Link>
-            </Magnetic>
-          </div>
-        </div>
+    <section className="grid gap-6 border-t border-line py-12 md:grid-cols-[12rem_1fr]">
+      <Reveal as="h2" y={10} className="font-mono text-xs uppercase tracking-[0.25em] text-sky">
+        {title}
+      </Reveal>
+      <div className="space-y-12">{children}</div>
+    </section>
+  );
+}
 
-        {/* The Selected Template */}
-        <div className="mb-32">
-          <GlassmorphicBento />
-        </div>
+function Bullets({ items }) {
+  return (
+    <ul className="mt-4 space-y-2 text-muted">
+      {items.map((b) => (
+        <li key={b} className="flex gap-3 leading-7">
+          <span aria-hidden="true" className="mt-3 h-px w-3 shrink-0 bg-sky" />
+          {b}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
+export default function ResumePage() {
+  return (
+    <>
+      <PageHeader label="Resume" lines={["Adarsh Chauhan"]} intro={`${site.location} · ${site.email}`} />
+      <div className="mx-auto max-w-6xl px-6 pb-32">
+        <Reveal className="mb-12 flex flex-wrap gap-3">
+          <a
+            href={site.resumePdf}
+            download
+            className="rounded-full bg-paper px-6 py-3 text-sm font-medium text-ink transition-transform duration-300 hover:-translate-y-0.5"
+          >
+            Download PDF
+          </a>
+          {socials.map((s) => (
+            <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="rounded-full border border-line px-6 py-3 text-sm transition-colors hover:border-paper">
+              {s.label} ↗
+            </a>
+          ))}
+        </Reveal>
+
+        <Block title="Experience">
+          {resume.experience.map((e) => (
+            <Reveal key={e.company}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-serif text-3xl">{e.company}</h3>
+                <span className="font-mono text-xs text-muted">{e.period}</span>
+              </div>
+              <p className="mt-1 text-sky">{e.role}</p>
+              <Bullets items={e.bullets} />
+            </Reveal>
+          ))}
+          {resume.extra.map((e) => (
+            <Reveal key={e.title}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-serif text-3xl">{e.title}</h3>
+                <span className="font-mono text-xs text-muted">{e.period}</span>
+              </div>
+              <p className="mt-1 text-sky">{e.project}</p>
+              <Bullets items={e.bullets} />
+            </Reveal>
+          ))}
+        </Block>
+
+        <Block title="Projects">
+          {resume.projects.map((p) => (
+            <Reveal key={p.name}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-serif text-3xl">{p.name}</h3>
+                <span className="font-mono text-xs text-muted">{p.period}</span>
+              </div>
+              <p className="mt-1 text-sky">{p.description}</p>
+              <Bullets items={p.bullets} />
+              <p className="mt-4 font-mono text-xs text-muted">{p.techStack}</p>
+            </Reveal>
+          ))}
+        </Block>
+
+        <Block title="Skills">
+          <Reveal>
+            <dl className="space-y-4">
+              <div>
+                <dt className="font-mono text-xs uppercase tracking-[0.2em] text-paper">Languages</dt>
+                <dd className="mt-1 text-muted">{resume.skills.languages}</dd>
+              </div>
+              <div>
+                <dt className="font-mono text-xs uppercase tracking-[0.2em] text-paper">Frameworks and tools</dt>
+                <dd className="mt-1 text-muted">{resume.skills.frameworks}</dd>
+              </div>
+            </dl>
+          </Reveal>
+        </Block>
+
+        <Block title="Education">
+          {education.map((e) => (
+            <Reveal key={e.school}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-serif text-2xl">{e.school}</h3>
+                <span className="font-mono text-xs text-muted">{e.period}</span>
+              </div>
+              <p className="mt-1 text-muted">
+                {e.degree} · {e.grade}
+              </p>
+            </Reveal>
+          ))}
+        </Block>
       </div>
-    </main>
+    </>
   );
 }
