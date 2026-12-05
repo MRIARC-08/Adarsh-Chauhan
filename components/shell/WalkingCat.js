@@ -81,6 +81,9 @@ export default function WalkingCat() {
     let dockIgnore = 0;
     let dockRect = null;
     let dockAt = 0;
+    let avRect = null;
+    let avAt = 0;
+    let avIgnore = 0;
     let emo = "neutral";
     let lastStride = 0;
     let mouseSeen = false;
@@ -105,6 +108,25 @@ export default function WalkingCat() {
       }
       return dockRect;
     };
+    // Adarsh's photo is off limits, like the nav bar: she walks around it or turns back, never onto it.
+    const getZone = (now) => {
+      if (now - avAt > 400) {
+        const img = document.querySelector('img[src="/avatar.jpg"]');
+        if (img) {
+          const r = img.getBoundingClientRect();
+          const m = 10;
+          avRect = { left: r.left - m, top: r.top - m, right: r.right + m, bottom: r.bottom + m };
+        } else avRect = null;
+        avAt = now;
+      }
+      return avRect;
+    };
+    // her body inside the box, same numbers as overCat
+    const hitsZone = (x, y, z) => x + K * 188 > z.left && x + K * 34 < z.right && y + K * 126 > z.top && y + K * 14 < z.bottom;
+    const pathHitsZone = (ax, ay, bx, by, z) => {
+      for (let i = 0; i <= 12; i++) if (hitsZone(ax + ((bx - ax) * i) / 12, ay + ((by - ay) * i) / 12, z)) return true;
+      return false;
+    };
     const wander = (now) => {
       const { maxX, maxY } = bounds();
       let t;
@@ -112,7 +134,10 @@ export default function WalkingCat() {
         t = { x: MARGIN + Math.random() * Math.max(40, maxX - MARGIN), y: MARGIN + Math.random() * Math.max(40, maxY - MARGIN) };
         if (Math.random() < 0.3) t.x = Math.random() < 0.5 ? MARGIN : maxX;
         const d = getDock(now);
-        if (!d || t.x + CW * 0.9 < d.left || t.x + CW * 0.1 > d.right || t.y + CH < d.top - 6 || t.y + CH * 0.7 > d.bottom) break;
+        const z = getZone(now);
+        const dockOk = !d || t.x + CW * 0.9 < d.left || t.x + CW * 0.1 > d.right || t.y + CH < d.top - 6 || t.y + CH * 0.7 > d.bottom;
+        const avOk = !z || (!hitsZone(t.x, t.y, z) && !pathHitsZone(pos.x, pos.y, t.x, t.y, z));
+        if (dockOk && avOk) break;
       }
       target = t; sleepTarget = 0; curiousTarget = 0; dockIgnore = now + 1200;
       setFlip(t.x); setMode("walk");
@@ -192,13 +217,23 @@ export default function WalkingCat() {
       }
 
       if (mode === "idle") {
-        if (now >= idleUntil) wander(now);
+        const z = getZone(now);
+        if (z && now > avIgnore && hitsZone(pos.x, pos.y, z)) { avIgnore = now + 1500; wander(now); }
+        else if (now >= idleUntil) wander(now);
       } else if (target) {
         const speed = mode === "run" ? 230 : 49;
         const dx = target.x - pos.x, dy = target.y - pos.y;
         const dist = Math.hypot(dx, dy);
         const step = speed * dt;
-        if (dist <= step) {
+        const z = getZone(now);
+        const nx = dist <= step ? target.x : pos.x + (dx / dist) * step;
+        const ny = dist <= step ? target.y : pos.y + (dy / dist) * step;
+        if (z && now > avIgnore && !hitsZone(pos.x, pos.y, z) && hitsZone(nx, ny, z)) {
+          // the next step lands on the photo: stop short, turn back
+          target = null; setMode("idle"); idleUntil = now + 2600; avIgnore = now + 1500;
+          setFace(-faceTarget);
+          react("curious", 1300, { name: "annoyed", ms: 900 });
+        } else if (dist <= step) {
           pos.x = target.x; pos.y = target.y; target = null;
           const wasRun = mode === "run";
           const { maxX, maxY } = bounds();
@@ -216,7 +251,7 @@ export default function WalkingCat() {
             idleUntil = now + 1800 + Math.random() * 3200;
           }
         } else {
-          pos.x += (dx / dist) * step; pos.y += (dy / dist) * step;
+          pos.x = nx; pos.y = ny;
         }
       }
 
