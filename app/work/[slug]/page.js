@@ -1,186 +1,158 @@
-import { notFound } from "next/navigation";
-import { projects } from "../../../lib/data";
 import Link from "next/link";
-import { Magnetic } from "../../../components/Magnetic";
-import Image from "next/image";
-import { ArchitectureDiagram } from "../../../components/ArchitectureDiagram";
+import { notFound } from "next/navigation";
+import { projects } from "../../../lib/content";
+import { MaskLines, Reveal, Figure, Stagger } from "../../../components/ui/motion";
 
 export function generateStaticParams() {
-  return projects.map((p) => ({
-    slug: p.slug,
-  }));
+  return projects.map((p) => ({ slug: p.slug }));
 }
 
-export default async function ProjectDetail({ params }) {
+export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const project = projects.find((p) => p.slug === slug);
+  const p = projects.find((x) => x.slug === slug);
+  return p ? { title: p.title, description: p.description } : {};
+}
 
-  if (!project) {
-    notFound();
-  }
+// One template for every project page. A section only shows if the project has that text.
+function Section({ label, children }) {
+  return (
+    <section>
+      <Reveal as="h2" y={10} className="mb-5 font-mono text-xs uppercase tracking-[0.25em] text-sky">
+        {label}
+      </Reveal>
+      {children}
+    </section>
+  );
+}
 
-  const currentIndex = projects.findIndex((p) => p.slug === slug);
-  const prevProject = currentIndex > 0 ? projects[currentIndex - 1] : null;
-  const nextProject = currentIndex < projects.length - 1 ? projects[currentIndex + 1] : null;
+export default async function ProjectPage({ params }) {
+  const { slug } = await params;
+  const i = projects.findIndex((p) => p.slug === slug);
+  if (i === -1) notFound();
+  const p = projects[i];
+  const next = projects[(i + 1) % projects.length];
+
+  const meta = [
+    ["Role", p.role],
+    ["Year", p.year],
+    ["Status", p.status],
+  ].filter(([, v]) => v);
+
+  const links = [
+    p.live && ["Live site", p.live],
+    p.repo && ["Source code", p.repo],
+  ].filter(Boolean);
 
   return (
-    <main className="bg-black min-h-screen text-zinc-300 font-sans selection:bg-white selection:text-black">
-      {/* Hero Section */}
-      <div className="w-full min-h-[70vh] flex flex-col justify-end px-6 max-w-7xl mx-auto pb-24 pt-48 relative z-10">
-        <h1 className="text-[12vw] leading-none font-playfair italic tracking-tighter text-white mb-6">
-          {project.title}
-        </h1>
-        <h2 className="text-2xl md:text-4xl font-sans font-light text-zinc-400 max-w-3xl">
-          {project.subtitle}
-        </h2>
-      </div>
-
-      {/* Hero Image / Cover */}
-      <div className="w-full h-[60vh] md:h-[80vh] bg-zinc-900 border-y border-white/10 relative overflow-hidden flex items-center justify-center">
-        {project.coverImage ? (
-          <Link href={project.href} target="_blank" className="block w-full h-full relative group cursor-pointer">
-            <div className="absolute inset-0 bg-black/40 group-hover:bg-black/10 transition-colors duration-500 z-10" />
-            <Image 
-              src={project.coverImage} 
-              alt={`${project.title} Cover`} 
-              fill
-              className="object-cover opacity-70 group-hover:opacity-100 group-hover:scale-[1.02] transition-all duration-700"
-              priority
-            />
-            <div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
-              <span className="bg-black/80 text-white font-mono text-sm uppercase tracking-widest px-6 py-3 rounded-full backdrop-blur-md border border-white/10">
-                Open Repository
-              </span>
-            </div>
+    <article>
+      <header className="mx-auto max-w-6xl px-6 pb-14 pt-36 md:pt-44">
+        <Reveal y={10}>
+          <Link href="/work" className="link-line font-mono text-xs uppercase tracking-[0.2em] text-muted hover:text-paper">
+            ← All work
           </Link>
-        ) : (
-          <span className="text-zinc-700 font-mono text-sm tracking-widest uppercase">Project Cover Image</span>
-        )}
-      </div>
+        </Reveal>
+        <MaskLines
+          lines={[p.title]}
+          className="mt-8 font-serif text-[clamp(3.5rem,11vw,9rem)] leading-[0.95] tracking-tight"
+          delay={0.1}
+        />
+        <Reveal as="p" delay={0.4} className="mt-6 max-w-2xl text-xl leading-8 text-muted">
+          {p.subtitle}
+        </Reveal>
+      </header>
 
-      {/* Case Study Split Layout */}
-      <div className="max-w-7xl mx-auto px-6 py-32 flex flex-col md:flex-row gap-16 md:gap-32">
-        
-        {/* Left Side: Sticky Metadata */}
-        <div className="w-full md:w-1/3 shrink-0">
-          <div className="sticky top-32 flex flex-col gap-12">
-            
-            <div>
-              <h4 className="text-xs font-mono text-zinc-500 uppercase tracking-widest mb-2">Role</h4>
-              <p className="text-lg text-white font-light">{project.role}</p>
+      <div className="mx-auto grid max-w-6xl gap-14 px-6 pb-24 md:grid-cols-[17rem_1fr]">
+        <Reveal as="aside" className="space-y-8 md:sticky md:top-28 md:self-start">
+          {meta.map(([k, v]) => (
+            <div key={k}>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-sky">{k}</p>
+              <p className="mt-2 leading-7">{v}</p>
             </div>
-            
-            <div>
-              <h4 className="text-xs font-mono text-zinc-500 uppercase tracking-widest mb-2">Timeline</h4>
-              <p className="text-lg text-white font-light">{project.timeline}</p>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-mono text-zinc-500 uppercase tracking-widest mb-4">Stack</h4>
-              <div className="flex flex-col gap-2">
-                {project.tech.map(t => (
-                  <div key={t} className="text-lg text-white font-light pb-2 border-b border-white/10">
-                    {t}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-8 flex gap-6">
-              {/* GitHub Button */}
-              <div className="flex flex-col items-center gap-6">
-                <Magnetic>
-                  <Link href={project.href} target="_blank" className="group relative flex items-center justify-center w-32 h-32 md:w-40 md:h-40 rounded-full border border-white/20 hover:border-white/50 transition-colors duration-500">
-                    <span className="text-[10px] md:text-xs font-mono uppercase font-bold tracking-widest text-center px-4">
-                      {project.href.includes('github.com') ? (<>View<br/>GitHub</>) : (<>View<br/>Project</>)}
-                    </span>
-                  </Link>
-                </Magnetic>
-                <Link href={project.href} target="_blank" className="text-[10px] md:text-xs font-mono text-zinc-500 hover:text-zinc-300 transition-colors truncate w-32 md:w-40 text-center">
-                  {project.href.replace('https://github.com/', '')}
-                </Link>
-              </div>
-
-              {/* Live Project Button */}
-              {project.liveUrl && (
-                <div className="flex flex-col items-center gap-6">
-                  <Magnetic>
-                    <Link href={project.liveUrl} target="_blank" className="group relative flex items-center justify-center w-32 h-32 md:w-40 md:h-40 rounded-full bg-white text-black hover:bg-zinc-200 transition-colors duration-500 shadow-xl">
-                      <span className="text-[10px] md:text-xs font-mono uppercase font-bold tracking-widest text-center px-4">
-                        Live<br/>Project
-                      </span>
-                    </Link>
-                  </Magnetic>
-                  <Link href={project.liveUrl} target="_blank" className="text-[10px] md:text-xs font-mono text-zinc-500 hover:text-zinc-300 transition-colors truncate w-32 md:w-40 text-center">
-                    {project.liveUrl.replace('https://', '').replace(/\/$/, '')}
-                  </Link>
-                </div>
-              )}
-            </div>
-
-          </div>
-        </div>
-
-        {/* Right Side: Long Form Content */}
-        <div className="w-full md:w-2/3 flex flex-col gap-12">
+          ))}
           <div>
-            <h3 className="text-4xl font-playfair italic text-white mb-8">Overview</h3>
-            <p className="text-xl md:text-2xl font-light text-zinc-400 leading-relaxed">
-              {project.description}
-            </p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-sky">Stack</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {p.tech.map((t) => (
+                <li key={t} className="rounded-full border border-line px-3 py-1 font-mono text-xs text-muted">
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
+          {links.length > 0 && (
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-sky">Links</p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {links.map(([label, href]) => (
+                  <li key={label}>
+                    <a href={href} target="_blank" rel="noreferrer" className="link-line">
+                      {label} ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Reveal>
 
-          {project.contentImage && (
-            <div className="w-full h-[50vh] bg-zinc-900 border border-white/10 rounded-xl my-8 relative overflow-hidden">
-               <Image 
-                 src={project.contentImage} 
-                 alt={`${project.title} Content`} 
-                 fill
-                 className="object-cover"
-               />
+        <div className="space-y-20">
+          {p.shots.length > 0 && (
+            <div className="space-y-8">
+              {p.shots.map((s, n) => (
+                <Figure key={n} src={s.src} alt={s.alt} caption={s.caption} />
+              ))}
             </div>
           )}
 
-          <div>
-            <h3 className="text-4xl font-playfair italic text-white mb-8">The Challenge & Architecture</h3>
-            <div className="flex flex-col gap-8">
-              {project.longDescription?.map((paragraph, index) => (
-                <p key={index} className="text-lg font-light text-zinc-400 leading-relaxed">
-                  {paragraph}
-                </p>
+          <Section label="What it does">
+            <div className="space-y-6">
+              {(p.whatItDoes ?? [p.description]).map((t, n) => (
+                <Reveal key={n} as="p" className="text-xl leading-9 text-paper/90">
+                  {t}
+                </Reveal>
               ))}
             </div>
-          </div>
-          
-          <div className="mt-16">
-            <h3 className="text-4xl font-playfair italic text-white mb-8">System Architecture</h3>
-            <div className="w-full h-[50vh] bg-zinc-950 border border-white/10 rounded-xl my-8 relative overflow-hidden">
-               <ArchitectureDiagram slug={project.slug} />
-            </div>
-          </div>
+          </Section>
 
+          {p.whoFor && (
+            <Section label="Who it is for">
+              <Reveal as="p" className="text-xl leading-9 text-paper/90">
+                {p.whoFor}
+              </Reveal>
+            </Section>
+          )}
+
+          {p.myPart && (
+            <Section label="My part">
+              <Reveal as="p" className="text-xl leading-9 text-paper/90">
+                {p.myPart}
+              </Reveal>
+            </Section>
+          )}
+
+          <Section label={p.howItWorks ? "How it works" : "How it is built"}>
+            <Stagger
+              className="space-y-5"
+              itemClass="flex gap-4 leading-8 text-muted"
+              items={(p.howItWorks ?? p.story).map((t, n) => (
+                <>
+                  <span className="mt-1 font-mono text-xs text-sky">{String(n + 1).padStart(2, "0")}</span>
+                  <span>{t}</span>
+                </>
+              ))}
+            />
+          </Section>
         </div>
-
       </div>
 
-      {/* Next/Prev Navigation */}
-      <div className="w-full border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-6 py-24 flex flex-col md:flex-row justify-between items-center gap-12">
-          {prevProject ? (
-            <Link href={`/work/${prevProject.slug}`} className="group flex flex-col items-start gap-2 w-full md:w-1/2 cursor-pointer">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest group-hover:text-zinc-300 transition-colors">← Previous Project</span>
-              <span className="text-3xl md:text-4xl font-playfair italic text-white group-hover:text-zinc-400 transition-colors line-clamp-1">{prevProject.title}</span>
-            </Link>
-          ) : <div className="hidden md:block w-full md:w-1/2" />}
-          
-          {nextProject ? (
-            <Link href={`/work/${nextProject.slug}`} className="group flex flex-col md:items-end items-start gap-2 text-left md:text-right w-full md:w-1/2 cursor-pointer pt-12 md:pt-0 border-t md:border-t-0 border-white/10 md:border-l border-white/10 md:pl-12">
-              <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest group-hover:text-zinc-300 transition-colors">Next Project →</span>
-              <span className="text-3xl md:text-4xl font-playfair italic text-white group-hover:text-zinc-400 transition-colors line-clamp-1">{nextProject.title}</span>
-            </Link>
-          ) : <div className="hidden md:block w-full md:w-1/2 md:border-l border-white/10" />}
+      <Link href={`/work/${next.slug}`} className="group block border-y border-line bg-ink-2 py-20 transition-colors hover:bg-ink-3">
+        <div className="mx-auto max-w-6xl px-6">
+          <p className="font-mono text-xs uppercase tracking-[0.25em] text-sky">Next project</p>
+          <p className="mt-4 font-serif text-5xl transition-transform duration-500 group-hover:translate-x-3 md:text-8xl">
+            {next.title} <span className="text-sky">→</span>
+          </p>
         </div>
-      </div>
-    </main>
+      </Link>
+    </article>
   );
 }
