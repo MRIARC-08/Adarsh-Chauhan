@@ -1,60 +1,54 @@
 @import "tailwindcss";
 
-:root {
-  --background: #000000; /* Pitch black */
-  --foreground: #ffffff;
+@theme inline {
+  --color-card: #0a0a0c;
+  --color-card-2: #101014;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument), Georgia, serif;
+}
+
+html {
+  background: #000;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
   margin: 0;
-  padding: 0;
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), 'Inter', Arial, Helvetica, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
+  background: #000;
+  color: #f4f4f5;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background-color: var(--foreground);
-  color: var(--background);
+  background: #7aa7ff;
+  color: #000;
 }
 
-@keyframes marquee {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+/* Soft colored lights behind sections. They move very slowly. */
+@keyframes float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3%, -4%, 0) scale(1.08); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+.glow-blob { animation: float-slow 18s ease-in-out infinite; }
+.bob { animation: bob 7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-blob, .bob { animation: none; }
+  html { scroll-behavior: auto; }
 }
 
-.animate-marquee {
-  animation: marquee 30s linear infinite;
+.link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  transition: background-size 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-/* Custom Scrollbar */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: #27272a var(--background); /* zinc-800 and black */
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-
-::-webkit-scrollbar-thumb {
-  background: #27272a; /* zinc-800 */
-  border-radius: 0px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46; /* zinc-700 */
-}
+.link-line:hover { background-size: 100% 1px; }
