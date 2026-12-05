@@ -20,7 +20,7 @@ export default function RootLayout({ children }) {
       <body className="min-h-screen bg-black text-zinc-300 antialiased">
         <Motion>
           {/* The centred column: a clear dashed boundary, plain black outside it. */}
-          <div className="mx-auto min-h-screen w-full max-w-[760px] border-x border-dashed border-white/15 bg-[#080808]">
+          <div className="mx-auto min-h-screen w-full max-w-[760px] border-x border-white/[0.06] bg-[#080808]">
             <main className="overflow-x-clip">{children}</main>
             <Footer />
           </div>
