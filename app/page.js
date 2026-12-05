@@ -11,6 +11,7 @@ import { ConnectModal } from "../components/home/ConnectModal";
 import { Timeline } from "../components/home/Timeline";
 import { FeaturedProject } from "../components/home/FeaturedProject";
 import { SectionHead } from "../components/home/SectionHead";
+import WalkingCat from "../components/shell/WalkingCat";
 
 export const metadata = { title: "Adarsh Chauhan, software engineer" };
 
@@ -159,6 +160,9 @@ export default async function Home() {
         </div>
         <p className="pointer-events-none absolute inset-x-0 bottom-28 z-10 px-6 text-center text-xs text-white/70 [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">© {new Date().getFullYear()} {site.name} · {site.location}</p>
       </div>
+
+      {/* The NERRA cat wandering the page. Desktop only; off on phones, still with reduced motion. */}
+      <WalkingCat />
     </>
   );
 }
