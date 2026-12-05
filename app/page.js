@@ -1,118 +1,145 @@
-"use client";
-import Image from "next/image";
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { projects, experience, education, skills } from "../lib/content";
+import { site, socials } from "../lib/site";
+import { getHeat } from "../lib/heat";
+import { Reveal, ScrollWords } from "../components/ui/motion";
+import { TechIcon } from "../components/ui/TechIcon";
+import { techInfo } from "../lib/tech";
+import { Banner } from "../components/home/Banner";
+import { Heat } from "../components/home/Heat";
+import { Timeline } from "../components/home/Timeline";
+import { ProjectCard } from "../components/home/ProjectCard";
+import { CopyEmail } from "../components/home/CopyEmail";
+import { SectionHead } from "../components/home/SectionHead";
 
-import { useState, useEffect } from "react";
-import styles from "./hero.module.css";
-import { GlowingTimeline } from "../components/GlowingTimeline";
-import { StatementReveal } from "../components/StatementReveal";
-import { HorizontalScrollGallery } from "../components/HorizontalScrollGallery";
-import { CapabilitiesTable } from "../components/CapabilitiesTable";
-import { impactItems, experience, projects } from "../lib/data";
+export const metadata = { title: "Adarsh Chauhan, software engineer" };
 
-export default function Home() {
-  const roles = [
-    { p1: "Systems", p2: "Engineer", italicIndex: 1 },
-    { p1: "Fullstack", p2: "Architect", italicIndex: 2 },
-    { p1: "Product", p2: "Developer", italicIndex: 2 },
-    { p1: "Open Source", p2: "Dev", italicIndex: 2 },
-  ];
-  const [keywordIndex, setKeywordIndex] = useState(0);
+const orgs = [
+  { src: "/logos/nst.svg", name: "Newton School of Technology" },
+  { src: "/logos/gssoc.png", name: "GirlScript Summer of Code" },
+  { src: "/logos/modelsuite.png", name: "Modelsuite AI" },
+];
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setKeywordIndex((prev) => (prev + 1) % roles.length);
-    }, 3500); 
-    return () => clearInterval(interval);
-  }, [roles.length]);
+const stackIcons = [...new Set(skills.flatMap((g) => g.items))].filter((n) => techInfo(n).path);
 
-  const fadeUp = {
-    hidden: { opacity: 0, y: 30, filter: "blur(10px)" },
-    visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } }
-  };
+const Section = ({ id, children }) => (
+  <section id={id} className="border-t border-dashed border-white/15 px-6 py-14">{children}</section>
+);
 
+export default async function Home() {
+  const heat = await getHeat();
+  const total = heat.days.reduce((n, d) => n + d[1], 0);
   return (
     <>
-      <div className={styles.heroContainer}>
-        {/* Hero Typography */}
-        <motion.div 
-          className={styles.heroContent}
-          initial="hidden"
-          animate="visible"
-          variants={{ visible: { transition: { staggerChildren: 0.15, delayChildren: 0.3 } } }}
-        >
-          <motion.h1 className={styles.title} variants={fadeUp}>
-            Hi, I&apos;m <span className={styles.boldName}>Adarsh</span>
-          </motion.h1>
-          
-          <motion.h2 className={styles.subtitle} variants={fadeUp} style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-            <div style={{ position: "relative", height: "1.2em", width: "100%", display: "flex", justifyContent: "center" }}>
-              <AnimatePresence mode="popLayout">
-                <motion.div
-                  key={roles[keywordIndex].p1 + roles[keywordIndex].p2}
-                  initial={{ opacity: 0, y: 20, filter: "blur(12px)", scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)", scale: 1 }}
-                  exit={{ opacity: 0, y: -20, filter: "blur(12px)", scale: 1.05 }}
-                  transition={{ duration: 0.8, ease: "easeInOut" }}
-                  style={{ position: "absolute", display: "flex", gap: "0.3em", whiteSpace: "nowrap" }}
-                >
-                  <span className={roles[keywordIndex].italicIndex === 1 ? styles.italicSerif : ""}>
-                    {roles[keywordIndex].p1}
-                  </span>
-                  <span className={roles[keywordIndex].italicIndex === 2 ? styles.italicSerif : ""}>
-                    {roles[keywordIndex].p2}
-                  </span>
-                </motion.div>
-              </AnimatePresence>
+      <header id="top" className="px-6 pb-12 pt-6">
+        <Reveal>
+          <div className="overflow-hidden rounded-2xl border border-white/10">
+            <Banner className="h-36 sm:h-48" />
+          </div>
+        </Reveal>
+        <div className="relative -mt-12 flex items-end justify-between px-3">
+          <Reveal delay={0.1}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/avatar.jpg" alt="Adarsh Chauhan" width="112" height="112" className="h-28 w-28 rounded-full border-4 border-[#080808] bg-[#111] object-cover shadow-[0_0_0_1px_rgba(255,255,255,0.18)]" />
+          </Reveal>
+          <Reveal delay={0.2} className="flex gap-2 pb-1">
+            {orgs.map((o) => (
+              <span key={o.name} title={o.name} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={o.src} alt={o.name} width="22" height="22" className="h-[22px] w-[22px] object-contain" />
+              </span>
+            ))}
+          </Reveal>
+        </div>
+        <Reveal delay={0.25} className="mt-5 px-1">
+          <h1 className="font-serif text-5xl tracking-tight text-white sm:text-6xl">Adarsh Chauhan</h1>
+          <p className="mt-3 text-base font-bold text-white">Software engineer</p>
+          <p className="mt-3 text-sm leading-6 text-zinc-500">B.Tech (AI) at Newton School of Technology · Project Admin, GSSoC 2026</p>
+          <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-zinc-500">
+            <span>{site.location}</span>
+            <a href={`mailto:${site.email}`} className="break-all text-zinc-300 transition-colors hover:text-white">{site.email}</a>
+          </p>
+        </Reveal>
+      </header>
+
+      <Section id="about">
+        <SectionHead label="About me" word="Life" />
+        <ScrollWords
+          className="text-[0.95rem] leading-8 text-zinc-400"
+          text="I am a B.Tech student in artificial intelligence who builds things people can use. I work across web apps, AI tools and the backends behind them. I also help open-source projects grow by reviewing code and guiding new contributors."
+          accent={["artificial", "web", "ai", "backends", "open-source"]}
+        />
+      </Section>
+
+      <Section id="stack">
+        <SectionHead label="Stack & activity" />
+        <Reveal>
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0c] p-4 sm:p-5">
+            <div className="mb-4 flex items-baseline justify-between gap-2 text-xs">
+              <p className="text-zinc-400"><span className="font-bold text-white">{total.toLocaleString("en-US")}</span> contributions</p>
             </div>
-          </motion.h2>
-        </motion.div>
-
-        {/* Stylized Profile Portrait */}
-        <motion.div 
-          className={styles.profileWrapper}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.2, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <Image 
-            src="/profile2.png" 
-            alt="Adarsh Portrait" 
-            width={1000} 
-            height={1000} 
-            className={`${styles.profileImage} pointer-events-none select-none`} 
-            draggable={false}
-            priority 
-          />
-        </motion.div>
-      </div>
-
-      {/* Content Sections */}
-      <main className="bg-black min-h-screen text-zinc-300 pb-32">
-        
-        <StatementReveal />
-        <CapabilitiesTable />
-        
-        {/* Experience Section */}
-        <section className="w-full relative py-24 md:py-32 border-t border-white/10">
-          <div className="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent h-48 pointer-events-none" />
-          <div className="max-w-7xl mx-auto px-6 mb-16 text-center relative z-10">
-            <h3 className="text-sm font-mono text-zinc-500 uppercase tracking-widest">Experience</h3>
+            <Heat days={heat.days} />
+            <p className="mt-3 text-right text-[0.65rem] text-zinc-600">
+              <a href="https://github.com/MRIARC-08" target="_blank" rel="noreferrer" className="transition-colors hover:text-white">github.com/MRIARC-08</a>
+              {!heat.live ? ` · saved copy from ${heat.asOf}` : ""}
+            </p>
           </div>
-          <GlowingTimeline items={experience} />
-        </section>
+          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-4">
+            {stackIcons.map((n) => (
+              <li key={n} title={n}><TechIcon name={n} size={22} /></li>
+            ))}
+          </ul>
+        </Reveal>
+      </Section>
 
-        {/* Featured Work */}
-        <section className="w-full relative pt-24 md:pt-32 border-t border-white/10">
-          <div className="max-w-[1400px] mx-auto px-6 mb-8 text-center">
-            <h3 className="text-sm font-mono text-zinc-500 uppercase tracking-widest">Selected Work</h3>
+      <Section id="experience">
+        <SectionHead label="Experience" word="Work" />
+        <Timeline items={experience} />
+        <div className="mt-12">
+          <h3 className="mb-4 text-[0.65rem] uppercase tracking-[0.25em] text-zinc-500">Education</h3>
+          <ul className="divide-y divide-white/10 border-y border-white/10">
+            {education.map((e) => (
+              <li key={e.school} className="py-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-sm font-semibold text-white">{e.school}</p>
+                  <span className="text-[0.65rem] text-zinc-600">{e.period}</span>
+                </div>
+                <p className="mt-1 text-xs text-zinc-500">{e.degree} · {e.grade}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Section>
+
+      <Section id="projects">
+        <SectionHead label="Projects" word="Builds" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          {projects.map((p) => (
+            <Reveal key={p.slug} className="h-full">
+              <ProjectCard project={p} />
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="contact">
+        <SectionHead label="Contact" word="Hello" />
+        <Reveal>
+          <div>
+              <p className="text-sm leading-7 text-zinc-400">Open to internships, projects and open-source work. Email is the quickest way to reach me.</p>
+              <CopyEmail email={site.email} />
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {socials.map((s) => (
+                  <li key={s.label}>
+                    <a href={s.href} target="_blank" rel="noreferrer" className="rounded-full border border-white/15 px-4 py-2 text-xs transition-colors hover:border-white/50 hover:text-white">{s.label}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href={site.resumePdf} className="rounded-full border border-white/15 px-4 py-2 text-xs transition-colors hover:border-white/50 hover:text-white">Resume PDF</a>
+                </li>
+              </ul>
           </div>
-          <HorizontalScrollGallery />
-        </section>
-        
-      </main>
+        </Reveal>
+      </Section>
     </>
   );
 }
