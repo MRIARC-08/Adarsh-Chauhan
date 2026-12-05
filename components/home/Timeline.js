@@ -4,6 +4,8 @@ import { useRef } from "react";
 import { Reveal, DrawLine } from "../ui/motion";
 import { TechChip } from "../ui/TechIcon";
 
+const logos = { "Modelsuite AI": "/logos/modelsuite.png", "GirlScript Summer of Code 2026": "/logos/gssoc.png" };
+
 export function Timeline({ items }) {
   const ref = useRef(null);
   return (
@@ -16,7 +18,13 @@ export function Timeline({ items }) {
             <span className="absolute -left-7 top-6 h-[11px] w-[11px] rounded-full border border-white/60 bg-black" />
             <div>
                 <p className="text-[0.65rem] uppercase tracking-[0.2em] text-zinc-500">{e.period}</p>
-                <h3 className="mt-2 text-lg font-semibold text-white">{e.company}</h3>
+                <div className="mt-2 flex items-center gap-2.5">
+                  {logos[e.company] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={logos[e.company]} alt="" width="28" height="28" className="h-7 w-7 object-contain" />
+                  ) : null}
+                  <h3 className="text-lg font-semibold text-white">{e.company}</h3>
+                </div>
                 <p className="mt-1 text-xs text-zinc-400">{e.role}</p>
                 <p className="mt-4 text-[0.8rem] leading-6 text-zinc-400">{e.summary}</p>
                 <ul className="mt-4 flex flex-wrap gap-2">
