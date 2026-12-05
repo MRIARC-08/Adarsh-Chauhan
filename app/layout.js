@@ -1,6 +1,6 @@
 import { Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import { Motion, ScrollProgress } from "../components/ui/motion";
+import { Motion } from "../components/ui/motion";
 import { Dock } from "../components/shell/Dock";
 import { Footer } from "../components/shell/Footer";
 import { site } from "../lib/site";
@@ -19,7 +19,6 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${geistMono.variable} ${instrument.variable}`}>
       <body className="min-h-screen bg-black text-zinc-300 antialiased">
         <Motion>
-          <ScrollProgress />
           {/* The centred column: a clear dashed boundary, plain black outside it. */}
           <div className="mx-auto min-h-screen w-full max-w-[760px] border-x border-dashed border-white/15 bg-[#080808]">
             <main className="overflow-x-clip">{children}</main>
