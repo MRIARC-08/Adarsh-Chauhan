@@ -3,6 +3,7 @@ import "./globals.css";
 import { Motion } from "../components/ui/motion";
 import { Dock } from "../components/shell/Dock";
 import { Footer } from "../components/shell/Footer";
+import { SideTexture } from "../components/shell/SideTexture";
 import { site } from "../lib/site";
 
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -18,9 +19,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${geistMono.variable} ${instrument.variable}`}>
       <body className="min-h-screen bg-black text-zinc-300 antialiased">
+        <SideTexture />
         <Motion>
           {/* The centred column: a clear dashed boundary, plain black outside it. */}
-          <div className="mx-auto min-h-screen w-full max-w-[760px] border-x border-white/[0.06] bg-[#080808]">
+          <div className="relative z-[1] mx-auto min-h-screen w-full max-w-[760px] border-x border-white/[0.06] bg-[#080808]">
             <main className="overflow-x-clip">{children}</main>
             <Footer />
           </div>
