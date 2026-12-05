@@ -5,7 +5,8 @@ import { useEffect, useRef } from "react";
 // A colourful pixel-art sky. Every pixel is a live cell: move over it (or touch it) and it
 // lights up and sends a ripple through its neighbours, then fades back smoothly.
 // The loop only runs hard while something is moving; at rest it just drifts slowly.
-const CELL = 8;
+const CELL = 4;
+const K = CELL / 8; // keeps the noise pattern and ripple sizes the same as the old 8px grid
 const PALETTE = [
   [20, 18, 54], [38, 32, 96], [66, 44, 140], [108, 56, 160], [160, 62, 150],
   [214, 82, 128], [244, 124, 104], [252, 176, 100], [255, 222, 150], [255, 244, 214],
@@ -37,12 +38,12 @@ export function Banner({ className = "" }) {
     const ctx = canvas.getContext("2d");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let cols = 0, rows = 0, base = null, glow = null, cur = null, prev = null;
-    let raf = 0, running = false, drift = 0, lastDrift = -1e9;
+    let raf = 0, running = false, drift = 0, lastDrift = -1e9, hovering = false;
 
     function paintBase(t) {
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
-          const n = fbm(x / 16 + t * 0.00003, y / 7 + 2);
+          const n = fbm((x * K) / 16 + t * 0.00003, (y * K) / 7 + 2);
           const band = 1 - y / rows;
           const v = n * 0.75 + band * 0.45 - 0.12;
           base[y * cols + x] = Math.max(0, Math.min(PALETTE.length - 1, Math.floor(v * PALETTE.length)));
@@ -63,7 +64,7 @@ export function Banner({ className = "" }) {
           const r = c[0] + (t[0] - c[0]) * w + (255 - t[0]) * w * 0.25;
           const g = c[1] + (t[1] - c[1]) * w + (255 - t[1]) * w * 0.25;
           const b = c[2] + (t[2] - c[2]) * w + (255 - t[2]) * w * 0.25;
-          const s = CELL - (w > 0.02 ? 1 + w * 3 : 0);
+          const s = CELL - (w > 0.02 ? w * 1.2 : 0);
           const o = (CELL - s) / 2;
           ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
           ctx.fillRect(x * CELL + o, y * CELL + o, s, s);
@@ -83,6 +84,8 @@ export function Banner({ className = "" }) {
       const t = prev; prev = cur; cur = t;
       for (let i = 0; i < cur.length; i++) {
         glow[i] *= 0.93;
+        // While the pointer is over the banner, every pixel stays lit a little.
+        if (hovering) glow[i] = Math.max(glow[i], 0.28);
         energy += Math.abs(cur[i]) + glow[i];
       }
       return energy;
@@ -133,15 +136,16 @@ export function Banner({ className = "" }) {
       const r = canvas.getBoundingClientRect();
       const cx = Math.floor((e.clientX - r.left) / CELL);
       const cy = Math.floor((e.clientY - r.top) / CELL);
-      for (let dy = -2; dy <= 2; dy++) {
-        for (let dx = -2; dx <= 2; dx++) {
+      const R = Math.round(7 / K);
+      for (let dy = -R; dy <= R; dy++) {
+        for (let dx = -R; dx <= R; dx++) {
           const x = cx + dx, y = cy + dy;
-          if (x < 1 || y < 1 || x >= cols - 1 || y >= rows - 1) continue;
+          if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
           const d = Math.hypot(dx, dy);
-          if (d > 2.4) continue;
-          const f = 1 - d / 2.6;
+          if (d > R + 0.4) continue;
+          const f = Math.pow(1 - d / (R + 0.6), 1.4);
           glow[y * cols + x] = Math.max(glow[y * cols + x], f);
-          cur[y * cols + x] += f * 0.7;
+          cur[y * cols + x] += f * 0.5;
         }
       }
       start(false);
@@ -163,23 +167,29 @@ export function Banner({ className = "" }) {
       start(true);
     }
 
+    const enter = (e) => { hovering = true; poke(e); };
+    const leave = () => { hovering = false; start(false); };
     size();
     const ro = new ResizeObserver(size);
     ro.observe(el);
     canvas.addEventListener("pointermove", poke);
     canvas.addEventListener("pointerdown", poke);
+    canvas.addEventListener("pointerenter", enter);
+    canvas.addEventListener("pointerleave", leave);
     return () => {
       ro.disconnect();
       cancelAnimationFrame(raf);
       clearTimeout(drift);
       canvas.removeEventListener("pointermove", poke);
       canvas.removeEventListener("pointerdown", poke);
+      canvas.removeEventListener("pointerenter", enter);
+      canvas.removeEventListener("pointerleave", leave);
     };
   }, []);
 
   return (
     <div ref={wrap} className={`relative w-full ${className}`}>
-      <canvas ref={cv} aria-hidden="true" className="absolute inset-0 block h-full w-full cursor-crosshair [image-rendering:pixelated] [touch-action:pan-y]" />
+      <canvas ref={cv} aria-hidden="true" className="absolute inset-0 block h-full w-full [image-rendering:pixelated] [touch-action:pan-y]" />
     </div>
   );
 }
