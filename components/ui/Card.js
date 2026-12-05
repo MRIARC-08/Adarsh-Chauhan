@@ -16,7 +16,7 @@ export function Card({ children, className = "", color = "#7aa7ff", tilt = true,
   const lx = useTransform(sx, (v) => `${v * 100}%`);
   const ly = useTransform(sy, (v) => `${v * 100}%`);
   const light = useMotionTemplate`radial-gradient(360px circle at ${lx} ${ly}, ${color}22, transparent 65%)`;
-  const edge = useMotionTemplate`radial-gradient(240px circle at ${lx} ${ly}, ${color}, transparent 70%)`;
+  const edge = useMotionTemplate`radial-gradient(320px circle at ${lx} ${ly}, ${color}, ${color}55 40%, transparent 75%)`;
 
   function move(e) {
     const r = ref.current.getBoundingClientRect();
@@ -49,7 +49,7 @@ export function Card({ children, className = "", color = "#7aa7ff", tilt = true,
           aria-hidden="true"
           style={{
             background: edge,
-            padding: 1,
+            padding: 2,
             WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
             WebkitMaskComposite: "xor",
             mask: "linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)",
