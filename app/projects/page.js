@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { projects } from "../../lib/content";
 import { Reveal } from "../../components/ui/motion";
-import { ProjectCard } from "../../components/home/ProjectCard";
+import { FeaturedProject } from "../../components/home/FeaturedProject";
 import { SectionHead } from "../../components/home/SectionHead";
 
 export const metadata = { title: "All projects" };
@@ -13,10 +13,10 @@ export default function AllProjects() {
       <div className="mt-8">
         <SectionHead label="All projects" word="Builds" />
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="space-y-10">
         {projects.map((p) => (
           <Reveal key={p.slug}>
-            <ProjectCard project={p} />
+            <FeaturedProject project={p} />
           </Reveal>
         ))}
       </div>
