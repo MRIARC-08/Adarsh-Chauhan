@@ -1,46 +1,69 @@
-"use client";
+import { resume, education } from "../../lib/content";
+import { site } from "../../lib/site";
+import { Reveal } from "../../components/ui/motion";
 
-import Link from "next/link";
-import { TextReveal } from "../../components/TextReveal";
-import { Magnetic } from "../../components/Magnetic";
-import { GlassmorphicBento } from "../../components/resume/GlassmorphicBento";
+export const metadata = { title: "Resume, Adarsh Chauhan" };
+
+function Section({ title, children }) {
+  return (
+    <Reveal className="mt-10">
+      <h2 className="text-[0.65rem] font-bold uppercase tracking-[0.25em] text-white">{title}</h2>
+      <div className="mt-4 space-y-8">{children}</div>
+    </Reveal>
+  );
+}
+
+function Entry({ title, meta, sub, bullets }) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-semibold text-white">{title}</h3>
+        <span className="font-mono text-xs text-zinc-500">{meta}</span>
+      </div>
+      {sub ? <p className="mt-1 text-sm text-zinc-400">{sub}</p> : null}
+      {bullets?.length ? (
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-zinc-300 marker:text-zinc-600">
+          {bullets.map((b, i) => <li key={i}>{b}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 export default function Resume() {
   return (
-    <main className="bg-black min-h-screen text-zinc-300 font-sans selection:bg-white selection:text-black pt-48 md:pt-32 pb-32">
-      <div className="max-w-[1400px] mx-auto px-6 relative z-10">
-        
-        {/* Header Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 border-b border-white/20 pb-12 mb-16">
-          <div className="md:col-span-3">
-            <TextReveal text="Curriculum Vitae" className="text-6xl md:text-8xl font-playfair italic text-white tracking-tight leading-none mb-4" />
-            <p className="text-sm font-mono text-zinc-500 uppercase tracking-widest mt-8">Document Ref: AC-2026-ENG</p>
+    <div className="flex min-h-screen justify-center px-5 pb-28 pt-10">
+      <div className="w-full">
+        <div className="px-1">
+            <Reveal>
+              <h1 className="font-serif text-5xl tracking-tight text-white">Adarsh Chauhan</h1>
+              <p className="mt-2 text-zinc-400">{site.role} · {site.email}</p>
+              <a href={site.resumePdf} className="mt-6 inline-block rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black ">Download PDF</a>
+            </Reveal>
+            <Section title="Experience">
+              {resume.experience.map((e) => (
+                <Entry key={e.company} title={`${e.role}, ${e.company}`} meta={e.period} sub={e.tech} bullets={e.bullets} />
+              ))}
+              {resume.extra.map((e) => (
+                <Entry key={e.title} title={e.title} meta={e.period} sub={e.project} bullets={e.bullets} />
+              ))}
+            </Section>
+            <Section title="Projects">
+              {resume.projects.map((p) => (
+                <Entry key={p.name} title={p.name} meta={p.period} sub={p.techStack} bullets={p.bullets} />
+              ))}
+            </Section>
+            <Section title="Skills">
+              <p className="text-sm leading-7 text-zinc-300"><span className="text-zinc-500">Languages: </span>{resume.skills.languages}</p>
+              <p className="text-sm leading-7 text-zinc-300"><span className="text-zinc-500">Frameworks and tools: </span>{resume.skills.frameworks}</p>
+            </Section>
+            <Section title="Education">
+              {education.map((e) => (
+                <Entry key={e.school} title={e.school} meta={e.period} sub={`${e.degree} · ${e.grade}`} />
+              ))}
+            </Section>
           </div>
-          <div className="md:col-span-1 flex items-end justify-start md:justify-end">
-            <Magnetic>
-              <Link 
-                href="/docs/adarsh-chauhan-resume.pdf" 
-                target="_blank" 
-                download
-                className="group relative inline-flex items-center gap-3 px-8 py-4 bg-white text-black rounded-full font-mono text-sm uppercase tracking-widest hover:bg-zinc-200 transition-all duration-300 shadow-[0_0_30px_rgba(255,255,255,0.3)] hover:shadow-[0_0_50px_rgba(255,255,255,0.6)] hover:-translate-y-1"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-y-1 transition-transform duration-300">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                Download PDF
-              </Link>
-            </Magnetic>
-          </div>
-        </div>
-
-        {/* The Selected Template */}
-        <div className="mb-32">
-          <GlassmorphicBento />
-        </div>
-
       </div>
-    </main>
+    </div>
   );
 }

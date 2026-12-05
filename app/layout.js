@@ -1,51 +1,31 @@
-import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
+import { Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import { CursorFollower } from "../components/CursorFollower";
-import { Noise } from "../components/Noise";
-import { Preloader } from "../components/Preloader";
-import { UndergroundFooter } from "../components/UndergroundFooter";
-import { InteractiveLamp } from "../components/InteractiveLamp";
-import { NavBar } from "../components/NavBar";
-import { AudioController } from "../components/AudioController";
+import { Motion } from "../components/ui/motion";
+import { Dock } from "../components/shell/Dock";
+import { Footer } from "../components/shell/Footer";
+import { site } from "../lib/site";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-});
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 
 export const metadata = {
-  title: "Adarsh Portfolio",
-  description: "Personal Portfolio",
+  metadataBase: new URL(site.url),
+  title: { default: `${site.name}, ${site.role}`, template: `%s | ${site.name}` },
+  description: "Portfolio of Adarsh Chauhan: full-stack and AI projects, open-source work, resume and contact.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-black overflow-x-hidden" suppressHydrationWarning>
-        <Preloader />
-        <Noise />
-        <CursorFollower />
-        <InteractiveLamp />
-        <NavBar />
-        <div className="relative z-10 bg-black">
-          {children}
-        </div>
-        <UndergroundFooter />
+    <html lang="en" className={`${geistMono.variable} ${instrument.variable}`}>
+      <body className="min-h-screen bg-black text-zinc-300 antialiased">
+        <Motion>
+          {/* The centred column: a clear dashed boundary, plain black outside it. */}
+          <div className="mx-auto min-h-screen w-full max-w-[760px] border-x border-white/[0.06] bg-[#080808]">
+            <main className="overflow-x-clip">{children}</main>
+            <Footer />
+          </div>
+          <Dock />
+        </Motion>
       </body>
     </html>
   );
