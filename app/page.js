@@ -130,7 +130,11 @@ export default async function Home() {
       <Section id="contact">
         <SectionHead label="Contact" word="Hello" />
         <Reveal>
-          <p className="text-sm leading-7 text-zinc-400">Open to internships, projects and open-source work. The quickest way to reach me is a message or email at <a href={`mailto:${site.email}`} className="text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{site.email}</a>.</p>
+          <p className="text-sm leading-7 text-zinc-400">Open to internships, projects and open-source work. Email is the quickest way to reach me.</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <a href={`mailto:${site.email}`} className="text-sm text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">{site.email}</a>
+            <ConnectModal email={site.email} />
+          </div>
         </Reveal>
         <Reveal className="mt-8">
           <ul>
@@ -146,14 +150,14 @@ export default async function Home() {
         </Reveal>
       </Section>
 
-      {/* Pixel banner at the bottom, shaped like the one on aryy.in: full column width, curved top. */}
-      <div className="relative -mt-4 h-56 select-none overflow-hidden sm:h-64" style={{ clipPath: "ellipse(85% 100% at 50% 100%)" }}>
+      {/* Pixel banner that ends the page, shaped like the one on aryy.in. The copyright sits inside it. */}
+      <div className="relative -mt-4 h-72 select-none overflow-hidden sm:h-80" style={{ clipPath: "ellipse(85% 100% at 50% 100%)" }}>
         <Banner className="h-full" />
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-[#080808]/90 via-[#080808]/30 to-transparent" />
-        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-6 pt-6 text-center">
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center px-6 pt-20 text-center">
           <p className="font-serif text-3xl text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.75)] sm:text-4xl">Let&apos;s build something together</p>
-          <ConnectModal email={site.email} />
         </div>
+        <p className="pointer-events-none absolute inset-x-0 bottom-28 z-10 px-6 text-center text-xs text-white/70 [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">© {new Date().getFullYear()} {site.name} · {site.location}</p>
       </div>
     </>
   );
