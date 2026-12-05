@@ -167,12 +167,33 @@ function renderSoft(ctx, poly, info, o) {
   ctx.stroke();
 }
 
-function drawLeg(ctx, hip, phase, restX, bend, far, M, bobY, hind) {
+/* Moods: target values for the expression and body-language parameters (blended by the caller). */
+export const EMO_KEYS = ["happy", "sleepy", "curious", "surprised", "annoyed", "scared", "grumpy", "love", "crouch", "puff", "shake", "held", "lash"];
+export const EMOTIONS = {
+  neutral: {},
+  curious: { curious: 1 },
+  happy: { happy: 1 },
+  love: { love: 1 },
+  sleepy: { sleepy: 1 },
+  surprised: { surprised: 1 },
+  annoyed: { annoyed: 1, lash: 1 },
+  scared: { scared: 1, puff: 1, crouch: 0.7, shake: 1 },
+  grumpy: { grumpy: 1, crouch: 0.25, lash: 0.5 },
+  held: { held: 1, scared: 0.55, puff: 0.25 },
+};
+
+function drawLeg(ctx, hip, phase, restX, bend, far, M, bobY, hind, idx, S) {
   const [dx, lift] = footPath(phase, M.duty, M.SL, M.H);
-  const ankle = [hip[0] + restX + dx, GROUND - 4.4 - lift - bobY + LIFT];
-  const sol = ik(hip, ankle, 12.5, 13.5, bend);
+  const held = S.held || 0;
+  let ax = hip[0] + restX + dx;
+  let ay = GROUND - 4.4 - lift - bobY + M.lift + M.jump * 0.5;
+  if (held > 0) {
+    ax = lerp(ax, hip[0] + restX * 0.3 + Math.sin(S.t * 2.6 + idx * 1.7) * 3.5, held);
+    ay = lerp(ay, hip[1] + 21.5, held);
+  }
+  const sol = ik(hip, [ax, ay], 12.5, 13.5, bend);
   const droop = M.H ? clamp(lift / M.H, 0, 1) : 0;
-  const ang = 0.02 + droop * 0.7;
+  const ang = lerp(0.02 + droop * 0.7, 0.95, held);
   const radii = hind ? [8.5, 6.4, 4.9] : [7.5, 5.8, 4.8];
   renderSoft(ctx, tube([hip, sol.knee, sol.foot], radii, 6), { x0: 0, y0: hip[1] - 8, x1: 0, y1: sol.foot[1] + 5 }, { far, rimW: 4, hl: far ? null : [hip[0], hip[1] + 4, 12, 0.1] });
   const px = sol.foot[0] + Math.cos(ang) * 2.6, py = sol.foot[1] + 1.4 + Math.sin(ang) * 2.6;
@@ -185,11 +206,36 @@ function drawLeg(ctx, hip, phase, restX, bend, far, M, bobY, hind) {
   renderSoft(ctx, paw, polyInfo(paw), { far, rimW: 3 });
 }
 
-function drawEye(ctx, cx, cy, S, open, hap) {
+function heart(ctx, x, y, s, fill) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, 3);
+  ctx.bezierCurveTo(-6, -1, -3.5, -6, 0, -3);
+  ctx.bezierCurveTo(3.5, -6, 6, -1, 0, 3);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawEye(ctx, cx, cy, S, open, side) {
+  const love = S.love || 0, hap = S.happy || 0, sur = S.surprised || 0, sca = S.scared || 0;
+  const ann = S.annoyed || 0, gru = S.grumpy || 0;
   ctx.save();
   ctx.translate(cx, cy);
-  const sc = 1 + S.curious * 0.1;
-  if (hap) {
+  if (love > 0.5) {
+    const pulse = 1 + Math.sin(S.t * 9) * 0.1;
+    ctx.shadowColor = "rgba(255,90,150,0.8)";
+    ctx.shadowBlur = 5;
+    heart(ctx, 0, 0.5, 1.5 * pulse, "#ff5c9a");
+    ctx.shadowBlur = 0;
+    heart(ctx, -1.6, -1.4, 0.35, "rgba(255,255,255,0.85)");
+    ctx.restore();
+    return;
+  }
+  if (hap > 0.5) {
     ctx.strokeStyle = "#ffc765";
     ctx.shadowColor = "rgba(255,170,60,0.7)";
     ctx.shadowBlur = 4;
@@ -202,9 +248,10 @@ function drawEye(ctx, cx, cy, S, open, hap) {
     ctx.restore();
     return;
   }
-  ctx.scale(sc, sc);
+  ctx.scale(1 + (S.curious || 0) * 0.1 + sur * 0.2 + sca * 0.18, 1 + (S.curious || 0) * 0.1 + sur * 0.22 + sca * 0.18);
   const rx = 7.2, ry = 8.8;
-  const lx = S.look[0] * 2, ly = S.look[1] * 1.6;
+  const shake = sca ? Math.sin(S.t * 70) * 0.5 * sca : 0;
+  const lx = S.look[0] * 2 + ann * 1.4 * (S.face || 1) * 0 + shake, ly = S.look[1] * 1.6;
   ctx.beginPath();
   ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
   ctx.save();
@@ -219,25 +266,39 @@ function drawEye(ctx, cx, cy, S, open, hap) {
   ctx.beginPath();
   ctx.arc(lx, ly, 7, 0, Math.PI * 2);
   ctx.fill();
-  const pr = 3 + S.curious * 1.3 + S.happy * 0.5;
+  const pr = clamp(3 + (S.curious || 0) * 1.3 + hap * 0.5 + sca * 2.4 - sur * 1.2 - ann * 0.6, 1.4, 5.8);
   ctx.fillStyle = "#0b0507";
   ctx.beginPath();
   ctx.ellipse(lx, ly, pr, pr * 1.15, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,0.97)";
   ctx.beginPath();
-  ctx.arc(lx - 2.4, ly - 2.9, 2.2, 0, Math.PI * 2);
+  ctx.arc(lx - 2.4, ly - 2.9, 2.2 + sca * 0.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,0.7)";
   ctx.beginPath();
   ctx.arc(lx + 2.3, ly + 2.4, 1, 0, Math.PI * 2);
   ctx.fill();
-  const cover = (1 - open) * (ry * 2 + 1);
-  if (cover > 0.2) {
+  // lids: blink/sleepy cover, annoyed (slanted) and grumpy (heavy, flat)
+  const inner = -side;
+  const blink = (1 - open) * (ry * 2 + 1);
+  const cover = Math.max(blink, ann * ry * 2 * 0.28, gru * ry * 2 * 0.42);
+  const slope = (ann * 5.5 + gru * 1.4) * inner;
+  if (cover > 0.2 || Math.abs(slope) > 0.2) {
     ctx.fillStyle = "#17161d";
-    ctx.fillRect(-10, -ry - 1, 20, cover);
-    ctx.fillStyle = "rgba(0,0,0,0.7)";
-    ctx.fillRect(-10, -ry - 1 + cover - 0.8, 20, 0.9);
+    ctx.beginPath();
+    ctx.moveTo(-10, -ry - 2);
+    ctx.lineTo(10, -ry - 2);
+    ctx.lineTo(10, -ry - 1 + cover + (slope * 10) / rx);
+    ctx.lineTo(-10, -ry - 1 + cover - (slope * 10) / rx);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.75)";
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(10, -ry - 1 + cover + (slope * 10) / rx);
+    ctx.lineTo(-10, -ry - 1 + cover - (slope * 10) / rx);
+    ctx.stroke();
   }
   ctx.restore();
   ctx.beginPath();
@@ -271,23 +332,111 @@ function scarfFill(ctx, poly, info) {
   ctx.stroke();
 }
 
+/* little symbols above the head so each mood reads at a glance; drawn un-mirrored */
+function marks(ctx, S) {
+  const face = S.face || 1;
+  const put = (x, y, fn) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(face, 1);
+    fn();
+    ctx.restore();
+  };
+  const sur = S.surprised || 0, ann = S.annoyed || 0, sca = S.scared || 0, love = S.love || 0, sl = S.sleepy || 0;
+  if (sur > 0.3) {
+    put(HX + 28, HY - 19, () => {
+      ctx.globalAlpha = Math.min(1, sur);
+      ctx.strokeStyle = "#ffc765";
+      ctx.fillStyle = "#ffc765";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -9); ctx.lineTo(0, 1.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 7, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  if (ann > 0.3) {
+    put(HX + 20, HY - 24, () => {
+      ctx.globalAlpha = Math.min(1, ann);
+      ctx.strokeStyle = "#ff5a5a";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) {
+        ctx.moveTo(sx * 1.2, sy * 1.2);
+        ctx.quadraticCurveTo(sx * 5, sy * 1.5, sx * 5, sy * 5);
+      }
+      ctx.stroke();
+    });
+  }
+  if (sca > 0.3) {
+    put(HX + 30, HY - 8, () => {
+      ctx.globalAlpha = Math.min(1, sca);
+      const dy = (S.t * 14) % 5;
+      ctx.fillStyle = "#7fd4ff";
+      ctx.strokeStyle = "rgba(10,40,70,0.9)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(0, -6 + dy);
+      ctx.quadraticCurveTo(5, 1 + dy, 0, 4.5 + dy);
+      ctx.quadraticCurveTo(-5, 1 + dy, 0, -6 + dy);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+  if (love > 0.3) {
+    for (let i = 0; i < 2; i++) {
+      const ph = ((S.t * 0.8 + i * 0.5) % 1);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, love) * (1 - ph);
+      heart(ctx, HX + (i ? 26 : -22) + Math.sin(ph * 6 + i) * 3, HY - 20 - ph * 22, 1.1 - i * 0.2, "#ff6fa5");
+      ctx.restore();
+    }
+  }
+  if (sl > 0.5) {
+    for (let i = 0; i < 2; i++) {
+      const ph = ((S.t * 0.35 + i * 0.5) % 1);
+      put(HX + 24 + ph * 12, HY - 22 - ph * 18 - i * 3, () => {
+        ctx.globalAlpha = Math.min(1, sl) * (1 - ph);
+        ctx.strokeStyle = "#cbb8ff";
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const z = 3.5 - i * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-z, -z); ctx.lineTo(z, -z); ctx.lineTo(-z, z); ctx.lineTo(z, z);
+        ctx.stroke();
+      });
+    }
+  }
+}
+
 export function drawCat(ctx, S) {
+  const g = (k) => S[k] || 0;
   const p = S.phase, t = S.t, m = S.move, r = S.run;
+  const crouch = g("crouch"), puff = g("puff"), held = g("held"), lash = g("lash"), jump = g("jump");
+  const sur = g("surprised"), ann = g("annoyed"), sca = g("scared"), gru = g("grumpy"), love = g("love");
   const walkO = { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 };
   const runO = { LH: 0, LF: 0.12, RH: 0.5, RF: 0.62 };
   const off = (k) => p + lerp(walkO[k], runO[k], r);
-  const M = { SL: lerp(20, 30, r) * m, H: lerp(6, 11, r) * m, duty: lerp(0.62, 0.4, r) };
+  const lift = LIFT - 6.5 * crouch;
+  const M = { SL: lerp(20, 30, r) * m, H: lerp(6, 11, r) * m, duty: lerp(0.62, 0.4, r), lift, jump };
 
   const bobY = lerp(Math.sin(p * Math.PI * 4 + 0.6) * 1.7, -Math.abs(Math.sin(p * Math.PI * 2 + 0.5)) * 6, r) * m;
-  const pitch = lerp(Math.sin(p * Math.PI * 2) * 0.015, Math.sin(p * Math.PI * 2 + 1.2) * 0.06, r) * m;
-  const breathe = 1 + Math.sin(t * 2.1) * 0.014 * (1 - m);
+  const pitch = lerp(Math.sin(p * Math.PI * 2) * 0.015, Math.sin(p * Math.PI * 2 + 1.2) * 0.06, r) * m - held * 0.22 - sur * 0.05 + ann * 0.02;
+  const breathe = 1 + Math.sin(t * (2.1 + sca * 10 + love * 1.2)) * (0.014 + sca * 0.02) * (1 - m);
 
   // ground shadow shrinks when the body lifts
   ctx.save();
   ctx.translate(100, GROUND + 1.5);
-  ctx.scale(60 * (1 + bobY * 0.03), 5.5 * (1 + bobY * 0.04));
+  const sUp = bobY - jump * 0.9;
+  ctx.globalAlpha = 1 - held;
+  ctx.scale(60 * (1 + sUp * 0.03), 5.5 * (1 + sUp * 0.04));
   const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-  sg.addColorStop(0, `rgba(210,190,240,${0.32 + bobY * 0.02})`);
+  sg.addColorStop(0, `rgba(210,190,240,${clamp(0.32 + sUp * 0.02, 0.08, 0.4)})`);
   sg.addColorStop(0.6, "rgba(210,190,240,0.12)");
   sg.addColorStop(1, "rgba(210,190,240,0)");
   ctx.fillStyle = sg;
@@ -300,26 +449,32 @@ export function drawCat(ctx, S) {
   ctx.translate(96, GROUND);
   ctx.scale(1, breathe);
   ctx.translate(-96, -GROUND);
-  ctx.translate(0, bobY - LIFT);
+  ctx.translate(g("shake") * Math.sin(t * 70) * 1.1, bobY - lift - jump - held * 8);
   ctx.translate(96, 90);
   ctx.rotate(pitch);
+  ctx.scale(1 + puff * 0.06, 1 + puff * 0.06);
   ctx.translate(-96, -90);
 
-  drawLeg(ctx, [75, 101], off("RH"), 2, -1, true, M, bobY, true);
-  drawLeg(ctx, [133, 101], off("RF"), 2, 1, true, M, bobY, false);
+  drawLeg(ctx, [75, 101], off("RH"), 2, -1, true, M, bobY, true, 0, S);
+  drawLeg(ctx, [133, 101], off("RF"), 2, 1, true, M, bobY, false, 1, S);
 
-  // fluffy tail with a lagging wave
-  const wave = lerp(0.2, 0.1, r) + (1 - m) * 0.04;
-  const w = lerp(2.4, 6, r);
+  // fluffy tail with a lagging wave; bristles when scared, lashes when annoyed, hangs when held
+  const wave = lerp(0.2, 0.1, r) + (1 - m) * 0.04 + lash * 0.3;
+  const w = lerp(2.4, 6, r) + lash * 6;
   const joints = [[54, 86]];
-  const tr = [7];
+  const tr = [7 * (1 + puff * 0.4)];
   let ang = lerp(-2.25, -2.5, r) + S.sleepy * 0.5;
+  ang = lerp(ang, -1.6, puff);
+  ang = lerp(ang, 1.9, held);
+  ang = lerp(ang, -2.55, gru * 0.8);
+  const curl = lerp(lerp(0.2, 0.08, r), 0.02, puff);
   const tw = [7, 9.6, 11.2, 11.4, 10.2, 8, 4.6];
   for (let i = 0; i < 6; i++) {
-    ang += lerp(0.2, 0.08, r) + Math.sin(t * w - i * 0.8 + (m ? p * 0.5 : 0)) * wave;
+    ang += curl + Math.sin(t * w - i * 0.8 + (m ? p * 0.5 : 0)) * wave;
     const q = joints[i];
-    joints.push([q[0] + Math.cos(ang) * lerp(11, 8.2, r), q[1] + Math.sin(ang) * lerp(11, 8.2, r)]);
-    tr.push(tw[i + 1]);
+    const sl = lerp(11, 8.2, r) * (1 - 0.3 * held - 0.15 * gru);
+    joints.push([q[0] + Math.cos(ang) * sl, q[1] + Math.sin(ang) * sl]);
+    tr.push(tw[i + 1] * (1 + puff * 0.45));
   }
   {
     const poly = tube(joints, tr, 4);
@@ -328,16 +483,15 @@ export function drawCat(ctx, S) {
 
   renderSoft(ctx, PARTS.body.poly, PARTS.body.info, { hl: [100, 74, 46, 0.14], rimW: 6 });
 
-  drawLeg(ctx, [67, 102], off("LH"), 3, -1, false, M, bobY, true);
-  drawLeg(ctx, [125, 102], off("LF"), 3, 1, false, M, bobY, false);
+  drawLeg(ctx, [67, 102], off("LH"), 3, -1, false, M, bobY, true, 2, S);
+  drawLeg(ctx, [125, 102], off("LF"), 3, 1, false, M, bobY, false, 3, S);
 
-  // scarf ends: cloth ribbons. A wave travels from the neck to the tip, growing along the length;
-  // the tip lags behind the stride and streams back when running.
+  // scarf ends: cloth ribbons with a wave travelling from the neck to the tip
   {
     const ribbon = (sx, sy, segs, seg, widthA, phOff, back) => {
       const sj = [[sx, sy]];
       const sr = [widthA];
-      let a = lerp(1.75, 2.75, r) + back;
+      let a = lerp(lerp(1.75, 2.75, r) + back, 1.55, held);
       for (let i = 0; i < segs; i++) {
         const k = i + 1;
         const amp = (0.05 + 0.065 * k) * (0.35 + 0.65 * m + 0.2 * r) + 0.03 * k * (1 - m);
@@ -355,19 +509,24 @@ export function drawCat(ctx, S) {
     ribbon(126, 80, 6, 6.6, 4.8, 0, 0);
   }
 
-  const hDy = lerp(Math.sin(p * Math.PI * 4 + 1.3) * 1, -bobY * 0.5, r) * m + S.sleepy * 4;
-  const hRot = Math.sin(p * Math.PI * 2) * 0.025 * m - S.curious * 0.14 + S.sleepy * 0.2 - pitch * 0.5;
+  const hDy = lerp(Math.sin(p * Math.PI * 4 + 1.3) * 1, -bobY * 0.5, r) * m + S.sleepy * 4
+    - sur * 1.8 + ann * 1.4 + sca * 3 + gru * 2.6 + crouch * 2;
+  const hRot = Math.sin(p * Math.PI * 2) * 0.025 * m - S.curious * 0.14 + S.sleepy * 0.2 - pitch * 0.5
+    - sur * 0.05 + ann * 0.05 + gru * 0.1 + sca * 0.04 * Math.sin(t * 60) - love * 0.1 + Math.sin(t * 3) * 0.04 * love + held * 0.18;
   ctx.save();
   ctx.translate(132, 80 + hDy);
   ctx.rotate(hRot);
   ctx.translate(-132, -80);
 
   const wig = S.earWig * Math.sin(t * 20) * 0.06;
+  const earBack = Math.max(sca, ann * 0.75, gru * 0.55);
   for (const [ear, sgn] of [[PARTS.earL, -1], [PARTS.earR, 1]]) {
-    const er = sgn * (S.sleepy * 0.3 + wig) + (sgn > 0 ? -S.curious * 0.14 : S.curious * 0.04);
+    const er = sgn * (S.sleepy * 0.3 + wig + earBack * 0.62) + (sgn > 0 ? -S.curious * 0.14 : S.curious * 0.04)
+      - sgn * sur * 0.1 + (ann > 0.3 ? sgn * Math.sin(t * 14) * 0.04 * ann : 0);
     ctx.save();
     ctx.translate(ear.base[0], ear.base[1]);
     ctx.rotate(er);
+    ctx.scale(1, 1 + sur * 0.08 - earBack * 0.12);
     ctx.translate(-ear.base[0], -ear.base[1]);
     renderSoft(ctx, ear.poly, ear.info, { rimW: 4 });
     pathOf(ctx, ear.inner);
@@ -382,15 +541,15 @@ export function drawCat(ctx, S) {
   renderSoft(ctx, PARTS.head.poly, PARTS.head.info, { hl: [HX - 4, HY - 10, 30, 0.16], rimW: 6 });
 
   const open = S.lid * (1 - S.sleepy * 0.8);
-  const hap = S.happy > 0.5;
-  drawEye(ctx, HX - 13, HY + 4, S, open, hap);
-  drawEye(ctx, HX + 13, HY + 4, S, open, hap);
+  drawEye(ctx, HX - 13, HY + 4, S, open, -1);
+  drawEye(ctx, HX + 13, HY + 4, S, open, 1);
 
   // blush, nose, mouth, whiskers
-  ctx.fillStyle = `rgba(255,120,170,${0.28 + S.happy * 0.3})`;
+  ctx.fillStyle = `rgba(255,120,170,${clamp(0.28 + S.happy * 0.3 + love * 0.4 + gru * 0.15, 0, 0.9)})`;
+  const cheek = 1 + gru * 0.35;
   for (const bx of [HX - 21, HX + 21]) {
     ctx.beginPath();
-    ctx.ellipse(bx, HY + 15, 5.2, 3.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(bx, HY + 15, 5.2 * cheek, 3.2 * cheek, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = "#ff9fba";
@@ -401,7 +560,29 @@ export function drawCat(ctx, S) {
   ctx.lineWidth = 1;
   ctx.lineCap = "round";
   ctx.beginPath();
-  if (S.happy > 0.5) {
+  if (sur > 0.5) {
+    ctx.fillStyle = "#c63f6d";
+    ctx.beginPath();
+    ctx.ellipse(HX, HY + 20.5, 2.6, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (sca > 0.5) {
+    ctx.moveTo(HX - 5.5, HY + 20);
+    for (let i = 1; i <= 6; i++) ctx.lineTo(HX - 5.5 + i * 1.83, HY + 20 + (i % 2 ? -1.8 : 0.4));
+    ctx.stroke();
+  } else if (ann > 0.5) {
+    ctx.moveTo(HX, HY + 16); ctx.lineTo(HX, HY + 18);
+    ctx.moveTo(HX - 5, HY + 19.6); ctx.lineTo(HX + 5, HY + 19.6);
+    ctx.stroke();
+  } else if (gru > 0.5) {
+    ctx.moveTo(HX, HY + 16); ctx.lineTo(HX, HY + 18);
+    ctx.moveTo(HX - 5.5, HY + 21.6); ctx.quadraticCurveTo(HX, HY + 16.8, HX + 5.5, HY + 21.6);
+    ctx.stroke();
+  } else if (love > 0.5) {
+    ctx.moveTo(HX - 5, HY + 18); ctx.quadraticCurveTo(HX - 2.5, HY + 22, HX, HY + 18.4);
+    ctx.moveTo(HX, HY + 18.4); ctx.quadraticCurveTo(HX + 2.5, HY + 22, HX + 5, HY + 18);
+    ctx.stroke();
+  } else if (S.happy > 0.5) {
     ctx.moveTo(HX - 5, HY + 18); ctx.quadraticCurveTo(HX, HY + 26, HX + 5, HY + 18);
     ctx.stroke();
     ctx.fillStyle = "#d94b7a";
@@ -417,7 +598,7 @@ export function drawCat(ctx, S) {
   ctx.strokeStyle = "rgba(235,225,250,0.4)";
   ctx.lineWidth = 0.6;
   ctx.beginPath();
-  const ws = Math.sin(t * 1.3) * 0.6;
+  const ws = Math.sin(t * 1.3) * 0.6 + sca * Math.sin(t * 60) * 0.8 + ann * -2 - sur * 2;
   for (const [x0, dir] of [[HX - 24, -1], [HX + 24, 1]]) {
     for (let i = -1; i <= 1; i++) {
       ctx.moveTo(x0, HY + 15 + i * 2);
@@ -439,6 +620,7 @@ export function drawCat(ctx, S) {
     }
     ctx.stroke();
   }
+  marks(ctx, S);
   ctx.restore();
   ctx.restore();
 }
