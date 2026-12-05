@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Preserved copy of the previous site; not part of the build.
+    "legacy/**",
   ]),
 ]);
 
