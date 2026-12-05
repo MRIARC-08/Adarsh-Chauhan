@@ -28,7 +28,7 @@ export function ConnectModal({ email }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="pointer-events-auto rounded-full border border-white/30 bg-black/50 px-6 py-3 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white hover:text-black"
+        className="rounded-full border border-white/20 px-3.5 py-1.5 text-xs text-zinc-300 transition-colors hover:border-white/60 hover:text-white"
       >
         Connect with me
       </button>
