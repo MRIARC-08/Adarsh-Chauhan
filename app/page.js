@@ -25,7 +25,7 @@ function Heading({ label, children }) {
 export default function Home() {
   const colors = ["#7aa7ff", "#34d399", "#a78bfa", "#fbbf24"];
   return (
-    <main>
+    <main className="overflow-x-clip">
       <section className="relative flex min-h-screen items-center justify-center overflow-hidden px-6">
         <Glow color="#7aa7ff" className="-left-40 top-10 h-[420px] w-[420px]" />
         <Glow color="#a78bfa" className="-right-40 top-40 h-[420px] w-[420px]" delay="-6s" />
