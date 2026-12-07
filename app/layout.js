@@ -9,10 +9,27 @@ import { site } from "../lib/site";
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 
+const description = "Portfolio of Adarsh Chauhan: full-stack and AI projects, open-source work, resume and contact.";
+const title = `${site.name}, ${site.role.toLowerCase()}`;
+
 export const metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `${site.name}, ${site.role}`, template: `%s | ${site.name}` },
-  description: "Portfolio of Adarsh Chauhan: full-stack and AI projects, open-source work, resume and contact.",
+  title: { default: title, template: `%s | ${site.name}` },
+  description,
+  openGraph: {
+    type: "website",
+    url: site.url,
+    siteName: site.name,
+    title,
+    description,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Adarsh Chauhan, software engineer" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og.png"],
+  },
 };
 
 export default function RootLayout({ children }) {
