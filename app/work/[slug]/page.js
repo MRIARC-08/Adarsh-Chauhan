@@ -75,6 +75,7 @@ export default async function ProjectPage({ params }) {
 
             <Reveal className="mt-10 flex flex-wrap gap-3">
               {p.live ? <a href={p.live} target="_blank" rel="noreferrer" className="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black">Visit live site</a> : null}
+              {p.code ? <a href={p.code} target="_blank" rel="noreferrer" className="rounded-full border border-white/20 px-5 py-2.5 text-sm transition-colors hover:border-white/60">View code</a> : null}
               {p.repo ? <a href={p.repo} target="_blank" rel="noreferrer" className="rounded-full border border-white/20 px-5 py-2.5 text-sm transition-colors hover:border-white/60">{p.repo.includes("npmjs") ? "View on npm" : "View code"}</a> : null}
             </Reveal>
 
